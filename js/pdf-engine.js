@@ -203,15 +203,41 @@ const Engine = (() => {
     return out.save();
   }
 
+  /* pdf-lib embeds only PNG/JPEG. WebP (and anything else the browser can
+     decode) is converted to PNG via canvas first. */
+  async function imageToPngBytes(bytes, type) {
+    const blob = new Blob([bytes], { type: type || "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.decoding = "sync";
+      await new Promise((res, rej) => {
+        img.onload = res;
+        img.onerror = () => rej(new Error("Could not read image"));
+        img.src = url;
+      });
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      c.getContext("2d").drawImage(img, 0, 0);
+      const dataUrl = c.toDataURL("image/png");
+      return b64ToBytes(dataUrl.split(",")[1]);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
   async function imagesToPdf(files) {
     const out = await PDFDocument.create();
     for (const f of files) {
       const buf = new Uint8Array(f.data);
-      let img;
       const type = (f.type || "").toLowerCase();
-      if (type.includes("png")) img = await out.embedPng(buf);
-      else if (type.includes("webp")) img = await out.embedJpg(buf); // webp unsupported by pdf-lib; fallback attempt
-      else img = await out.embedJpg(buf);
+      const isPng = type.includes("png");
+      const isJpg = type.includes("jpeg") || type.includes("jpg");
+      let img;
+      if (isPng) img = await out.embedPng(buf);
+      else if (isJpg) img = await out.embedJpg(buf);
+      else img = await out.embedPng(await imageToPngBytes(buf, type)); // webp / heic / bmp …
       const page = out.addPage([img.width, img.height]);
       page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
     }

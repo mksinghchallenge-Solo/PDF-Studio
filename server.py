@@ -14,8 +14,9 @@ import json
 import mimetypes
 import os
 import sys
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import urlparse, unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 MAX_BODY = 100 * 1024 * 1024  # 100 MB
@@ -25,6 +26,12 @@ try:
     HAS_PYPDF = True
 except Exception:
     HAS_PYPDF = False
+
+try:
+    import cryptography  # noqa: F401  (required by pypdf for AES-256)
+    HAS_CRYPTO = True
+except Exception:
+    HAS_CRYPTO = False
 
 
 def b64_to_bytes(s: str) -> bytes:
@@ -41,16 +48,17 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "PDFStudio/1.0"
 
     # ---------- helpers ----------
-    def _send_json(self, code, obj):
+    def _send_json(self, code, obj, head_only=False):
         body = json.dumps(obj).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
         self.end_headers()
-        self.wfile.write(body)
+        if not head_only:
+            self.wfile.write(body)
 
     def _read_json(self):
         length = int(self.headers.get("Content-Length") or 0)
@@ -62,11 +70,48 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("[%s] %s\n" % (self.log_date_time_string(), fmt % args))
 
+    # ---------- guarded dispatch ----------
+    # Any unhandled exception must still produce a response: a dropped socket
+    # is what makes a reverse proxy report 502 instead of a real error page.
+    def _dispatch(self, fn):
+        try:
+            fn()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as exc:  # pragma: no cover - defensive
+            self._safe_error(exc)
+
+    def _safe_error(self, exc):
+        traceback.print_exc()
+        try:
+            if self.wfile.closed:
+                return
+            self._send_json(500, {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)})
+        except Exception:
+            pass
+
+    def do_GET(self):
+        self._dispatch(self._do_GET)
+
+    def do_HEAD(self):
+        self._dispatch(self._do_HEAD)
+
+    def do_POST(self):
+        self._dispatch(self._do_POST)
+
     # ---------- routing ----------
     def do_OPTIONS(self):
         self._send_json(200, {"ok": True})
 
-    def do_GET(self):
+    def _do_GET(self):
+        self._serve(head_only=False)
+
+    def _do_HEAD(self):
+        # Health probes (including preview proxies) send HEAD. Without this the
+        # stdlib answers 501, which proxies surface to the browser as a 502.
+        self._serve(head_only=True)
+
+    def _serve(self, head_only):
         parsed = urlparse(self.path)
         path = parsed.path
 
@@ -76,21 +121,24 @@ class Handler(BaseHTTPRequestHandler):
                 "service": "PDF Studio",
                 "version": "1.0.0",
                 "pypdf": HAS_PYPDF,
-            })
+                "cryptography": HAS_CRYPTO,
+            }, head_only=head_only)
 
         # static files
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
+        # strip query/fragment already handled by urlparse; decode %20 etc.
+        rel = unquote(rel)
         # prevent directory traversal
         rel = os.path.normpath(rel).replace("\\", "/")
         if rel.startswith("..") or rel.startswith("/"):
-            return self._send_json(403, {"ok": False, "error": "Forbidden"})
+            return self._send_json(403, {"ok": False, "error": "Forbidden"}, head_only=head_only)
         full = os.path.join(ROOT, rel)
         if not os.path.isfile(full):
             # SPA fallback for client routes
             if "." not in os.path.basename(rel):
                 full = os.path.join(ROOT, "index.html")
             else:
-                return self._send_json(404, {"ok": False, "error": "Not found"})
+                return self._send_json(404, {"ok": False, "error": "Not found"}, head_only=head_only)
 
         ctype, _ = mimetypes.guess_type(full)
         ctype = ctype or "application/octet-stream"
@@ -105,15 +153,17 @@ class Handler(BaseHTTPRequestHandler):
             with open(full, "rb") as f:
                 data = f.read()
         except OSError:
-            return self._send_json(500, {"ok": False, "error": "Read failed"})
+            return self._send_json(500, {"ok": False, "error": "Read failed"}, head_only=head_only)
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
-        self.wfile.write(data)
+        if not head_only:
+            self.wfile.write(data)
 
-    def do_POST(self):
+    def _do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
         if not HAS_PYPDF:

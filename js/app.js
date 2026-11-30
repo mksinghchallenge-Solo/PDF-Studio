@@ -419,9 +419,9 @@
       const u = $("#optUserPw").value, o = $("#optOwnerPw").value;
       if (!u && !o) return toast(t("toastNeedPassword"), "err");
     }
-    if (id === "edit" && !S.annotations.length) return toast(t("toastNeedFile"), "err");
-    if (id === "sign" && (!S.sig || !S.sigPlacement)) return toast(t("toastNeedFile"), "err");
-    if (id === "pages" && (!S.pages || !S.pages.order.length)) return toast(t("toastNeedFile"), "err");
+    if (id === "edit" && !S.annotations.length) return toast(t("toastNeedAnnotation"), "err");
+    if (id === "sign" && (!S.sig || !S.sigPlacement)) return toast(t("toastNeedSignature"), "err");
+    if (id === "pages" && (!S.pages || !S.pages.order.length)) return toast(t("toastNeedPage"), "err");
     if (id === "text2pdf") {
       const txt = $("#optText").value.trim();
       if (!txt && !S.files.length) return toast(t("toastNeedFile"), "err");
@@ -455,7 +455,9 @@
       case "split": {
         const ranges = Engine.parseRanges($("#optRange").value, (await Engine.getPdfJs(f.data)).numPages);
         const parts = await Engine.split(f.data, ranges);
-        return { kind: "multi", name: base + "-split.zip", items: parts, origSize };
+        // Prefix each part with the source name so downloads are identifiable.
+        parts.forEach(p => { p.name = base + "-" + p.name; });
+        return { kind: "multi", name: base + "-split", items: parts, origSize };
       }
       case "compress": {
         const data = await Engine.compress(f.data, $("#optQuality").value);
@@ -490,7 +492,11 @@
       }
       case "text2pdf": {
         let text = $("#optText").value;
-        if (!text.trim() && S.files.length) text = await S.files[0].file ? await S.files[0].file.text() : new TextDecoder().decode(S.files[0].data);
+        if (!text.trim() && S.files.length) {
+          const f0 = S.files[0];
+          text = f0.file ? await f0.file.text() : new TextDecoder().decode(f0.data);
+        }
+        if (!text.trim()) throw new Error(t("toastNeedText"));
         const data = await Engine.textToPdf(text, { fontSize: +$("#optFontSize").value || 12, format: $("#optFormat").value });
         return { kind: "pdf", name: "text.pdf", data, origSize: text.length };
       }
@@ -554,17 +560,19 @@
         </div>`;
       $("#dlBtn").addEventListener("click", () => Engine.download(result.data, result.name));
     } else if (result.kind === "multi") {
+      const imgs = result.items.length && !!result.items[0].blob;
       box.innerHTML = `
         <div class="result-ico">✅</div>
         <h3>${t("doneTitle")}</h3>
-        <p>${result.items.length} ${t("filesSelected", { n: result.items.length })}</p>
+        <p>${result.items.length} ${imgs ? t("filesImages") : t("filesPdfs")}</p>
         <div class="result-actions">
-          <button class="btn btn-primary" id="dlAll">⬇ ${t("downloadAll")}</button>
-        </div>`;
+          <button class="btn btn-primary" id="dlAll">⬇ ${t("downloadAll")} (${result.items.length})</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--ink2);margin-top:10px">${t("downloadAllHint")}</p>`;
       $("#dlAll").addEventListener("click", async () => {
         for (const it of result.items) {
           Engine.download(it.data || it.blob, it.name, it.blob ? "image/jpeg" : "application/pdf");
-          await new Promise(r => setTimeout(r, 350));
+          await new Promise(r => setTimeout(r, 400));
         }
       });
     } else if (result.kind === "text") {
