@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Studio — Edit, Sign, Convert, Protect PDFs</title>
+<meta name="description" content="Free online PDF Studio: merge, split, compress, sign, edit, convert, protect and unlock PDFs in 14 languages. 100% private — files never leave your device.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23e11d48'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>PDF</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans+JP:wght@400;700&family=Noto+Sans+KR:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">PDF</div>
+      <div class="brand-text">
+        <strong data-i18n="appName">PDF Studio</strong>
+        <span data-i18n="tagline">Edit • Sign • Convert • Protect</span>
+      </div>
+      <button id="sidebarToggle" class="icon-btn" aria-label="Toggle sidebar">☰</button>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-route="home"><span class="nav-ico">🏠</span><span data-i18n="navHome">Home</span></button>
+      <div class="nav-group" data-i18n="navOrganize">Organize</div>
+      <button class="nav-item" data-route="tool:merge"><span class="nav-ico">🔀</span><span data-i18n="tool_merge">Merge PDF</span></button>
+      <button class="nav-item" data-route="tool:split"><span class="nav-ico">✂️</span><span data-i18n="tool_split">Split PDF</span></button>
+      <button class="nav-item" data-route="tool:pages"><span class="nav-ico">📑</span><span data-i18n="tool_pages">Organize Pages</span></button>
+      <button class="nav-item" data-route="tool:compress"><span class="nav-ico">🗜️</span><span data-i18n="tool_compress">Compress PDF</span></button>
+      <button class="nav-item" data-route="tool:rotate"><span class="nav-ico">🔄</span><span data-i18n="tool_rotate">Rotate PDF</span></button>
+      <div class="nav-group" data-i18n="navEdit">Edit &amp; Sign</div>
+      <button class="nav-item" data-route="tool:edit"><span class="nav-ico">✏️</span><span data-i18n="tool_edit">Edit PDF</span></button>
+      <button class="nav-item" data-route="tool:sign"><span class="nav-ico">✍️</span><span data-i18n="tool_sign">Sign PDF</span></button>
+      <button class="nav-item" data-route="tool:watermark"><span class="nav-ico">💧</span><span data-i18n="tool_watermark">Watermark</span></button>
+      <button class="nav-item" data-route="tool:pagenumbers"><span class="nav-ico">🔢</span><span data-i18n="tool_pagenumbers">Page Numbers</span></button>
+      <div class="nav-group" data-i18n="navConvert">Convert</div>
+      <button class="nav-item" data-route="tool:pdftojpg"><span class="nav-ico">🖼️</span><span data-i18n="tool_pdftojpg">PDF to JPG</span></button>
+      <button class="nav-item" data-route="tool:pdftotext"><span class="nav-ico">📝</span><span data-i18n="tool_pdftotext">PDF to Text</span></button>
+      <button class="nav-item" data-route="tool:jpg2pdf"><span class="nav-ico">🖼️</span><span data-i18n="tool_jpg2pdf">JPG to PDF</span></button>
+      <button class="nav-item" data-route="tool:text2pdf"><span class="nav-ico">📄</span><span data-i18n="tool_text2pdf">Text to PDF</span></button>
+      <button class="nav-item" data-route="tool:ocr"><span class="nav-ico">🔎</span><span data-i18n="tool_ocr">OCR — Scan to Text</span></button>
+      <div class="nav-group" data-i18n="navSecurity">Security</div>
+      <button class="nav-item" data-route="tool:protect"><span class="nav-ico">🔒</span><span data-i18n="tool_protect">Protect PDF</span></button>
+      <button class="nav-item" data-route="tool:unlock"><span class="nav-ico">🔓</span><span data-i18n="tool_unlock">Unlock PDF</span></button>
+      <button class="nav-item" data-route="tool:info"><span class="nav-ico">ℹ️</span><span data-i18n="tool_info">PDF Info &amp; Analyzer</span></button>
+      <div class="nav-group" data-i18n="navApp">App</div>
+      <button class="nav-item" data-route="history"><span class="nav-ico">🕘</span><span data-i18n="navHistory">Recent Files</span></button>
+      <button class="nav-item" data-route="settings"><span class="nav-ico">⚙️</span><span data-i18n="navSettings">Settings</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="privacy-badge">🔐 <span data-i18n="privacyNote">100% private — files stay on your device</span></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main id="main">
+    <header id="topbar">
+      <button id="mobileMenu" class="icon-btn only-mobile">☰</button>
+      <div class="search-wrap">
+        <span class="search-ico">🔍</span>
+        <input id="globalSearch" type="search" data-i18n-ph="searchPh" placeholder="Search tools… (e.g. merge, sign)">
+      </div>
+      <div class="top-actions">
+        <select id="langSelect" aria-label="Language"></select>
+        <button id="themeToggle" class="icon-btn" aria-label="Toggle theme">🌙</button>
+        <button id="uploadBtn" class="btn btn-primary btn-sm">⬆ <span data-i18n="upload">Upload</span></button>
+      </div>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<input type="file" id="hiddenFile" style="display:none">
+<div id="toastWrap"></div>
+<div id="modalWrap"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/pdf-engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
