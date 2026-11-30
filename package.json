@@ -1,0 +1,19 @@
+{
+  "name": "pdf-studio",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Private, offline-first PDF toolkit — 25 tools, 14 languages. Built by Manish Kumar Singh.",
+  "author": "Manish Kumar Singh <manishkumars264@gmail.com>",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/run.js",
+    "test:engine": "node tests/run.js",
+    "start": "python3 server.py --host 0.0.0.0 --port 8000"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0",
+    "pdf-lib": "1.17.1",
+    "jspdf": "2.5.1",
+    "pdfjs-dist": "3.11.174"
+  }
+}

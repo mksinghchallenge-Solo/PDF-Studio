@@ -1,8 +1,13 @@
 # PDF Studio
 
-A private-by-default PDF toolkit that runs in the browser. **17 tools, 14 languages, dark mode.**
-Files are processed on your device — nothing is uploaded — except AES-256 protect/unlock, which
-runs locally on the bundled Python server.
+**A private, offline-first PDF toolkit — 25 tools, 14 languages, dark mode.**
+
+Built by **Manish Kumar Singh** · [manishkumars264@gmail.com](mailto:manishkumars264@gmail.com)
+
+Files are processed on your device and never uploaded. The only server-side work is
+AES-256 encryption/decryption, which runs on the bundled local Python server.
+
+---
 
 ## Run it
 
@@ -11,66 +16,90 @@ pip3 install -r requirements.txt
 python3 server.py --host 0.0.0.0 --port 8000
 ```
 
-Then open <http://localhost:8000>.
+Open <http://localhost:8000>. No build step and no bundler.
 
-No build step, no bundler, no `npm install` — just static files plus a small stdlib HTTP server.
+**Tests** (optional, needs Node):
 
-## Tools
+```bash
+npm install
+npm test
+```
+
+## Tools (25)
 
 | Organize | Edit & Sign | Convert | Security |
 | --- | --- | --- | --- |
 | Merge PDF | Edit PDF (place text) | PDF → JPG | Protect (AES-256) |
-| Split PDF | Sign PDF (draw / type) | PDF → Text | Unlock PDF |
-| Organize pages (drag, rotate, delete) | Watermark | JPG → PDF | PDF info / analyzer |
-| Compress | Page numbers | Text → PDF | |
-| Rotate | | OCR (17 languages) | |
+| Split PDF | Sign PDF (draw / type) | PDF → PNG | Unlock PDF |
+| Organize pages (drag, rotate, delete) | Watermark | PDF → Text | PDF info / analyzer |
+| Compress PDF | Page numbers | PDF → Word (.docx) | |
+| Rotate PDF | Edit metadata | PDF → Excel (.xlsx) | |
+| Delete pages | | PDF → PowerPoint (.pptx) | |
+| N-up / booklet | | JPG / PNG / WebP → PDF | |
+| Grayscale PDF | | Text → PDF | |
+| | | OCR — scan to text | |
 
-## How it works
-
-- **Client-side** — `pdf-lib` (merge, split, rotate, watermark, sign, page numbers), `pdf.js`
-  (rendering, thumbnails, text extraction), `jsPDF` (text → PDF), `Tesseract.js` (OCR, lazy-loaded).
-- **Server-side** — `pypdf` + `cryptography` handle AES-256 encryption and decryption, plus
-  metadata extraction. These are the only endpoints that ever see bytes.
-- **Storage** — everything is `localStorage`: theme, language, settings, and a local history list
-  of recent operations (filenames only, never file contents).
-
-## Files
-
-```
-index.html          app shell + CDN libraries
-css/style.css       design system, light/dark themes, RTL support
-js/i18n.js          14 language dictionaries + i18n engine
-js/pdf-engine.js    all PDF operations (client + API calls)
-js/app.js           router, views, viewer, signature pad, history
-server.py           static file server + AES protect/unlock/info/merge API
-```
+All 25 tools are keyboard-searchable from the top bar and reachable at
+`#/tool/<name>`.
 
 ## Languages
 
-English, Français, Español, हिन्दी, العربية (RTL), 中文, 日本語, 한국어, Deutsch, Italiano,
-Português, Русский, Türkçe, বাংলা.
+English, Français, Español, हिन्दी, العربية (RTL), 中文, 日本語, 한국어, Deutsch,
+Italiano, Português, Русский, Türkçe, বাংলা — **268 translated keys each, with
+automated parity checking**.
 
-## Notes
+## Reporting a bug
 
-- 100 MB request limit on the API.
-- Passwords are used in memory only and never logged or stored.
-- OCR is capped at 10 pages per run to keep the browser responsive.
-- **Compress** removes object streams and metadata; it does not re-encode images
-  (that would need Ghostscript). Savings vary with the source PDF.
-- The server implements `HEAD` and wraps every request in a guard, so health
-  probes and malformed input get a real HTTP response instead of a dropped
-  socket (which reverse proxies would report as a 502).
+Three ways in, all wired to the developer's inbox:
+
+- **🐞 Report a Bug** button in the sidebar
+- **Report a bug** button in the home footer or Settings → About
+- <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>
+
+The form opens a pre-filled email containing a description, reproduction steps,
+and a diagnostics block (version, language, theme, browser, which libraries
+loaded, and the active tool). Reports go to **manishkumars264@gmail.com**.
+
+## Architecture
+
+```
+index.html          app shell + CDN libraries
+css/style.css       design system, light/dark, RTL
+js/i18n.js          14 dictionaries + i18n engine
+js/pdf-engine.js    all PDF operations
+js/app.js           router, views, viewer, signature pad, bug report
+server.py           static server + AES protect/unlock/info/merge API
+tests/run.js        43-check automated suite
+```
+
+- **Client-side** — `pdf-lib` (merge, split, rotate, watermark, sign, page
+  numbers, metadata, N-up, crop), `pdf.js` (rendering, text extraction),
+  `jsPDF` (text → PDF), `Tesseract.js` (OCR, lazy-loaded).
+- **Server-side** — `pypdf` + `cryptography` for AES-256 and metadata.
+- **Office export** — the `.docx` / `.xlsx` / `.pptx` writers build valid OOXML
+  archives directly in the browser (no external converter, no upload). Verified
+  as well-formed ZIPs with parseable XML.
 
 ## Verification
 
-The app was checked with two harnesses (jsdom + the real pdf-lib / pdf.js /
-jsPDF builds):
+`npm test` runs 43 checks against the real libraries in jsdom: all 25 tool
+routes, 14 languages plus Arabic RTL, the developer identity and bug-report
+flow, plus engine checks that transform real PDFs (merge, split, rotate,
+compress, watermark, numbering, annotations, reorder, N-up, crop, metadata,
+delete/extract/reverse pages, text→PDF) and validate the OOXML packages. Live
+AES-256 protect/unlock round-trips are included when the server is running.
 
-- **UI suite** — 39 checks: all 17 tool routes render, history and settings
-  views, 14 languages including Arabic RTL, theme toggle, search filtering.
-- **Engine suite** — 25 checks: real PDFs built and transformed through merge,
-  split, rotate, compress, watermark, page numbers, add text, reorder, image
-  embed, text→PDF and image→PDF, plus live AES-256 protect/unlock round-trips
-  and wrong-password rejection.
+## Notes and limits
 
-All checks pass.
+- **Compress** strips object streams and metadata; it does not re-encode images
+  (that needs Ghostscript), so savings vary by source file.
+- **OCR** caps at 10 pages and downloads Tesseract on first use (~10 MB).
+- **PDF → Word** rebuilds text as paragraphs, not pixel-perfect layout. Scanned
+  PDFs need OCR first.
+- CDN libraries load from jsdelivr in your browser; if they are blocked the
+  tools cannot run and the app says so explicitly rather than hanging.
+- 100 MB request limit on the server API. Passwords are used in memory only.
+
+## License
+
+MIT © 2026 Manish Kumar Singh. See [LICENSE](LICENSE).

@@ -261,3 +261,62 @@ a{color:var(--brand3)}
   .hero h1{font-size:30px}
   .tool-grid{grid-template-columns:1fr 1fr}
 }
+
+/* ---------- bug report button + developer credit ---------- */
+.bug-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;
+  padding:9px 12px;border-radius:10px;border:1.5px dashed var(--line2);background:transparent;
+  color:var(--ink2);font-size:12.5px;font-weight:600;transition:.18s}
+.bug-btn:hover{border-color:#e11d48;color:#e11d48;background:rgba(225,29,72,.07);transform:translateY(-1px)}
+.bug-btn .bug-ico{font-size:14px}
+.dev-credit{margin-top:10px;padding:10px;border-radius:11px;background:var(--card2);
+  border:1px solid var(--line);text-align:center;line-height:1.5}
+.dev-credit .dev-label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.6px;
+  text-transform:uppercase;color:var(--ink2);opacity:.8}
+.dev-credit .dev-name{display:block;margin-top:3px;font-size:13px;font-weight:800;color:var(--ink);
+  text-decoration:none}
+.dev-credit .dev-name:hover{color:#e11d48}
+.dev-credit .dev-mail{display:block;margin-top:1px;font-size:11px;color:var(--ink2);
+  text-decoration:none;word-break:break-all}
+.dev-credit .dev-mail:hover{color:#e11d48;text-decoration:underline}
+
+/* bug report modal body */
+.bug-field{margin-bottom:14px;text-align:start}
+.bug-field label{display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;color:var(--ink)}
+.bug-field input,.bug-field textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line2);
+  border-radius:10px;background:var(--card2);color:var(--ink);font-size:13.5px;font-family:inherit;resize:vertical}
+.bug-field input:focus,.bug-field textarea:focus{outline:none;border-color:#e11d48}
+.bug-diag{font-size:11.5px;color:var(--ink2);background:var(--card2);border:1px solid var(--line);
+  border-radius:9px;padding:8px 10px;word-break:break-word}
+.bug-alt{font-size:12px;color:var(--ink2);margin-top:10px;text-align:center}
+.bug-alt a{color:#e11d48;font-weight:700}
+
+/* developer block in Settings/About */
+.dev-card{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;padding:14px;
+  border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.dev-avatar{width:46px;height:46px;border-radius:50%;background:var(--grad);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;flex:0 0 auto}
+.dev-card .dc-meta{flex:1;min-width:180px}
+.dev-card .dc-name{font-weight:800;font-size:14.5px}
+.dev-card .dc-role{font-size:11.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.dev-card .dc-mail{font-size:12.5px;color:var(--ink2);text-decoration:none;display:block;margin-top:2px}
+.dev-card .dc-mail:hover{color:#e11d48;text-decoration:underline}
+.about-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.about-meta span{font-size:11.5px;font-weight:700;color:var(--ink2);background:var(--card2);
+  border:1px solid var(--line);border-radius:99px;padding:4px 11px}
+.about-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+/* footer on home */
+.app-footer{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);text-align:center}
+.app-footer .af-line{font-size:12.5px;color:var(--ink2)}
+.app-footer a{color:var(--ink);font-weight:700;text-decoration:none}
+.app-footer a:hover{color:#e11d48;text-decoration:underline}
+.app-footer .af-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:11px}
+
+/* modal close button */
+.modal{position:relative}
+.modal-close{position:absolute;top:14px;inset-inline-end:14px;width:30px;height:30px;border-radius:50%;
+  border:1px solid var(--line);background:var(--card2);color:var(--ink2);font-size:13px;line-height:1;
+  display:flex;align-items:center;justify-content:center;transition:.16s}
+.modal-close:hover{background:#e11d48;color:#fff;border-color:#e11d48}
+.modal-sub{text-align:start;margin-bottom:16px}
+#modalWrap .modal h2{text-align:start}

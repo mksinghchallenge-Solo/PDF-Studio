@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PDF Studio — backend server.
+PDF Studio — backend server. Author: Manish Kumar Singh <manishkumars264@gmail.com>
 
 Serves the static SPA and provides a small JSON API for operations that
 need real PDF cryptography (AES encryption / decryption) via pypdf.
@@ -119,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(200, {
                 "ok": True,
                 "service": "PDF Studio",
-                "version": "1.0.0",
+                "version": "1.1.0",
                 "pypdf": HAS_PYPDF,
                 "cryptography": HAS_CRYPTO,
             }, head_only=head_only)
@@ -276,7 +276,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="PDF Studio server")
+    ap = argparse.ArgumentParser(description="PDF Studio server — Manish Kumar Singh <manishkumars264@gmail.com>")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()

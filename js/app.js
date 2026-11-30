@@ -32,8 +32,16 @@
     protect:     { icon: "🔒", color: "tc-5", accept: ".pdf", multiple: false, hint: "hintProtect" },
     unlock:      { icon: "🔓", color: "tc-7", accept: ".pdf", multiple: false, hint: "hintUnlock" },
     info:        { icon: "ℹ️", color: "tc-1", accept: ".pdf", multiple: false, hint: "hintInfo" },
+    pdf2png:     { icon: "🖼️", color: "tc-1", accept: ".pdf", multiple: false, hint: "hintPdfToPng" },
+    pdf2word:    { icon: "📘", color: "tc-3", accept: ".pdf", multiple: false, hint: "hintPdfToWord" },
+    pdf2excel:   { icon: "📗", color: "tc-5", accept: ".pdf", multiple: false, hint: "hintPdfToExcel" },
+    pdf2ppt:     { icon: "📙", color: "tc-7", accept: ".pdf", multiple: false, hint: "hintPdfToPpt" },
+    deletepages: { icon: "🗑️", color: "tc-1", accept: ".pdf", multiple: false, hint: "hintDeletePages" },
+    nup:         { icon: "🖨️", color: "tc-3", accept: ".pdf", multiple: false, hint: "hintNUp" },
+    metadata:    { icon: "🏷️", color: "tc-5", accept: ".pdf", multiple: false, hint: "hintMetadata" },
+    grayscale:   { icon: "🌗", color: "tc-7", accept: ".pdf", multiple: false, hint: "hintGrayscale" },
   };
-  const TOOL_ORDER = ["merge","split","pages","compress","rotate","edit","sign","watermark","pagenumbers","pdftojpg","pdftotext","jpg2pdf","text2pdf","ocr","protect","unlock","info"];
+  const TOOL_ORDER = ["merge","split","pages","compress","rotate","deletepages","nup","grayscale","edit","sign","watermark","pagenumbers","metadata","pdftojpg","pdf2png","pdftotext","pdf2word","pdf2excel","pdf2ppt","jpg2pdf","text2pdf","ocr","protect","unlock","info"];
 
   /* ---------- toast & modal ---------- */
   function toast(msg, type = "ok") {
@@ -70,6 +78,105 @@
     localStorage.setItem("pdfstudio_history", JSON.stringify(h.slice(0, 50)));
   }
   const getSettings = () => { try { return Object.assign({ quality: "med" }, JSON.parse(localStorage.getItem("pdfstudio_settings") || "{}")); } catch (_) { return { quality: "med" }; } };
+
+  /* ---------- app identity ---------- */
+  const APP_VERSION = "1.1.0";
+  const DEV_NAME = "Manish Kumar Singh";
+  const DEV_EMAIL = "manishkumars264@gmail.com";
+
+  function diagnostics() {
+    const ua = navigator.userAgent || "";
+    const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome"
+      : /Safari\//.test(ua) && !/Chrome/.test(ua) ? "Safari"
+      : /Firefox\//.test(ua) ? "Firefox" : "Unknown";
+    const parts = [
+      "PDF Studio v" + APP_VERSION,
+      "Language: " + (getLang ? getLang() : "en"),
+      "Theme: " + (document.documentElement.dataset.theme || "light"),
+      "Browser: " + browser,
+      "Screen: " + (window.screen ? window.screen.width + "x" + window.screen.height : "?"),
+      "Libraries: pdf-lib " + (window.PDFLib ? "ok" : "MISSING") +
+        ", pdf.js " + (window.pdfjsLib ? "ok" : "MISSING") +
+        ", jsPDF " + (window.jspdf ? "ok" : "MISSING"),
+    ];
+    if (S.route === "tool") parts.push("Tool: " + S.tool);
+    if (S.files && S.files.length) {
+      parts.push("Files: " + S.files.length + " (" + S.files.map(f => Engine.fmtBytes(f.size)).join(", ") + ")");
+    }
+    return parts.join(" | ");
+  }
+
+  /* ---------- bug report ---------- */
+  function openBugReport() {
+    const diag = diagnostics();
+    const wrap = $("#modalWrap");
+    wrap.innerHTML = `
+      <div class="modal-bg">
+        <div class="modal" role="dialog" aria-modal="true">
+          <button class="modal-close" id="bugClose" aria-label="Close">✕</button>
+          <h2>🐞 ${t("reportTitle")}</h2>
+          <p class="modal-sub">${t("reportSub")}</p>
+          <div class="bug-field">
+            <label for="bugWhat">${t("bugWhat")}</label>
+            <textarea id="bugWhat" rows="4" placeholder="${t("bugWhatPh")}"></textarea>
+          </div>
+          <div class="bug-field">
+            <label for="bugSteps">${t("bugSteps")}</label>
+            <textarea id="bugSteps" rows="4" placeholder="${t("bugStepsPh")}"></textarea>
+          </div>
+          <div class="bug-field">
+            <label for="bugEmail">${t("bugEmail")}</label>
+            <input type="email" id="bugEmail" placeholder="${t("bugEmailPh")}">
+          </div>
+          <details class="bug-field">
+            <summary style="font-size:12.5px;font-weight:700;cursor:pointer">${t("bugDiagnostics")}</summary>
+            <div class="bug-diag" style="margin-top:8px">${escapeHtml(diag)}</div>
+          </details>
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="bugSend">✉ ${t("bugSend")}</button>
+            <button class="btn btn-ghost" id="bugCopyBtn">📋 ${t("bugCopy")}</button>
+          </div>
+          <p class="bug-alt">${t("bugVia")} <a href="mailto:${DEV_EMAIL}">${DEV_EMAIL}</a></p>
+        </div>
+      </div>`;
+    const close = () => closeModal();
+    $("#bugClose").addEventListener("click", close);
+    wrap.querySelector(".modal-bg").addEventListener("click", e => {
+      if (e.target.classList.contains("modal-bg")) close();
+    });
+    $("#bugWhat").focus();
+
+    const body = () => ({
+      what: $("#bugWhat").value.trim(),
+      steps: $("#bugSteps").value.trim(),
+      email: $("#bugEmail").value.trim(),
+    });
+    const asText = b => [
+      t("bugWhat") + ": " + b.what,
+      b.steps ? "\n" + t("bugSteps") + ":\n" + b.steps : "",
+      b.email ? "\nFrom: " + b.email : "",
+      "\n---\n" + diag,
+    ].join("");
+
+    $("#bugCopyBtn").addEventListener("click", async () => {
+      const b = body();
+      if (!b.what) return toast(t("bugNeedDesc"), "err");
+      try { await navigator.clipboard.writeText(asText(b)); toast(t("bugCopied")); }
+      catch (_) { toast(t("toastError"), "err"); }
+    });
+
+    $("#bugSend").addEventListener("click", () => {
+      const b = body();
+      if (!b.what) return toast(t("bugNeedDesc"), "err");
+      const subject = "[PDF Studio Bug] " + b.what.slice(0, 70);
+      const href = "mailto:" + DEV_EMAIL +
+        "?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(asText(b));
+      window.location.href = href;
+      setTimeout(() => toast(t("bugVia") + " " + DEV_EMAIL), 600);
+    });
+  }
+
   const saveSettings = s => localStorage.setItem("pdfstudio_settings", JSON.stringify(s));
 
   /* ---------- theme ---------- */
@@ -143,8 +250,29 @@
       <div class="empty-state" id="noResults" style="display:none">
         <div class="es-ico">🔍</div><p>${t("noResults")}</p>
       </div>
-      <p class="footer-note">${t("footerNote")}</p>`;
+      <p class="footer-note">${t("footerNote")}</p>
+      <footer class="app-footer">
+        <div class="af-line">
+          ${t("devLabel")}: <a href="mailto:${DEV_EMAIL}">${DEV_NAME}</a> ·
+          <a href="mailto:${DEV_EMAIL}">${DEV_EMAIL}</a>
+        </div>
+        <div class="af-actions">
+          <button class="btn btn-ghost btn-sm" id="footerBug">🐞 ${t("reportBug")}</button>
+          <button class="btn btn-ghost btn-sm" id="footerShare">🔗 ${t("shareApp")}</button>
+          <span class="badge badge-ok">v${APP_VERSION}</span>
+        </div>
+      </footer>`;
     $$(".tool-card", view).forEach(c => c.addEventListener("click", () => go("tool/" + c.dataset.tool)));
+    const fb = $("#footerBug");
+    if (fb) fb.addEventListener("click", openBugReport);
+    const fs2 = $("#footerShare");
+    if (fs2) fs2.addEventListener("click", async () => {
+      try {
+        if (navigator.share) { await navigator.share({ title: "PDF Studio", url: location.href }); return; }
+        await navigator.clipboard.writeText(location.href);
+        toast(t("linkCopied"));
+      } catch (_) { /* user cancelled share */ }
+    });
     applySearch($("#globalSearch").value || "");
   }
 
@@ -380,6 +508,40 @@
       case "pages":
         html += `<p class="hint" style="font-size:12.5px;color:var(--ink2)">${t("hintPages")}</p><div id="pagesInfo"></div>`;
         break;
+      case "deletepages":
+        html += `<div class="field"><label>${t("optDeletePages")}</label>
+          <input type="text" id="optDelRange" placeholder="${t("optRangePh")}">
+          <div class="hint">${t("hintRange")}</div></div>`;
+        break;
+      case "nup":
+        html += `<div class="field"><label>${t("optLayout")}</label>
+          <select id="optNUp">
+            <option value="2x1">2 ${t("optPerSheet")} (2×1)</option>
+            <option value="1x2">2 ${t("optPerSheet")} (1×2)</option>
+            <option value="2x2">4 ${t("optPerSheet")} (2×2)</option>
+            <option value="3x2">6 ${t("optPerSheet")} (3×2)</option>
+            <option value="4x2">8 ${t("optPerSheet")} (4×2)</option>
+          </select></div>`;
+        break;
+      case "metadata":
+        html += `<div class="field"><label>${t("metaTitle")}</label><input type="text" id="metaTitle"></div>
+          <div class="field"><label>${t("metaAuthor")}</label><input type="text" id="metaAuthor"></div>
+          <div class="field"><label>${t("metaSubject")}</label><input type="text" id="metaSubject"></div>
+          <div class="field"><label>${t("metaKeywords")}</label><input type="text" id="metaKeywords" placeholder="pdf, report"></div>
+          <button class="btn btn-ghost btn-block btn-sm" id="metaLoad">${t("metaLoad")}</button>`;
+        break;
+      case "grayscale":
+        html += `<div class="field"><label>${t("optQuality")}</label>
+          <select id="optGrayQ">
+            <option value="1.2">${t("qualityLow")}</option>
+            <option value="1.8" selected>${t("qualityMed")}</option>
+            <option value="2.6">${t("qualityHigh")}</option>
+          </select>
+          <div class="hint">${t("hintGrayscale")}</div></div>`;
+        break;
+      case "pdf2word": case "pdf2excel": case "pdf2ppt":
+        html += `<p class="hint" style="font-size:12.5px;color:var(--ink2)">${t("hintOfficeExport")}</p>`;
+        break;
     }
     el.innerHTML = html;
     bindOptions(id);
@@ -390,6 +552,20 @@
     on("#optOpacity", "input", e => $("#optOpacityVal").textContent = e.target.value + "%");
     on("#optSize", "input", e => { const v = $("#optSizeVal"); if (v) v.textContent = e.target.value; });
     if (id === "sign") bindSignature();
+    if (id === "metadata") {
+      const ml = $("#metaLoad");
+      if (ml) ml.addEventListener("click", async () => {
+        if (!S.files.length) return toast(t("toastNeedFile"), "err");
+        try {
+          const m = await Engine.metadata(S.files[0].data);
+          $("#metaTitle").value = m.title || "";
+          $("#metaAuthor").value = m.author || "";
+          $("#metaSubject").value = m.subject || "";
+          $("#metaKeywords").value = Array.isArray(m.keywords) ? m.keywords.join(", ") : (m.keywords || "");
+          toast(t("toastDone"));
+        } catch (e) { toast(e.message || t("toastError"), "err"); }
+      });
+    }
   }
 
   /* ---------- progress ---------- */
@@ -534,6 +710,48 @@
         const data = await Engine.reorder(f.data, S.pages.order, S.pages.rotations);
         return { kind: "pdf", name: base + "-organized.pdf", data, origSize };
       }
+      case "deletepages": {
+        const total = (await Engine.getPdfJs(f.data)).numPages;
+        const ranges = Engine.parseRanges($("#optDelRange").value, total);
+        const idx = [];
+        ranges.forEach(([s2, e2]) => { for (let p = s2; p <= e2; p++) idx.push(p - 1); });
+        if (!idx.length) throw new Error(t("optDeletePages"));
+        const data = await Engine.deletePages(f.data, idx);
+        return { kind: "pdf", name: base + "-trimmed.pdf", data, origSize };
+      }
+      case "nup": {
+        const [cols, rows] = $("#optNUp").value.split("x").map(Number);
+        const data = await Engine.nUp(f.data, cols, rows);
+        return { kind: "pdf", name: base + "-" + cols + "x" + rows + ".pdf", data, origSize };
+      }
+      case "metadata": {
+        const data = await Engine.setMetadata(f.data, {
+          title: $("#metaTitle").value, author: $("#metaAuthor").value,
+          subject: $("#metaSubject").value,
+          keywords: $("#metaKeywords").value.split(",").map(x => x.trim()).filter(Boolean),
+        });
+        return { kind: "pdf", name: base + "-metadata.pdf", data, origSize };
+      }
+      case "grayscale": {
+        const data = await Engine.grayscale(f.data, +$("#optGrayQ").value);
+        return { kind: "pdf", name: base + "-grayscale.pdf", data, origSize };
+      }
+      case "pdf2png": {
+        const items = await Engine.pdfToPng(f.data, 2, (a, b) => setProgress(10 + 85 * a / b, t("pageOf", { a, b })));
+        return { kind: "multi", name: base + "-png", items, origSize };
+      }
+      case "pdf2word": {
+        const data = await Engine.pdfToDocx(f.data, (a, b) => setProgress(10 + 85 * a / b, t("pageOf", { a, b })));
+        return { kind: "blob", name: base + ".docx", data, mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", origSize };
+      }
+      case "pdf2excel": {
+        const data = await Engine.pdfToXlsx(f.data, (a, b) => setProgress(10 + 85 * a / b, t("pageOf", { a, b })));
+        return { kind: "blob", name: base + ".xlsx", data, mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", origSize };
+      }
+      case "pdf2ppt": {
+        const data = await Engine.pdfToPptx(f.data, (a, b) => setProgress(10 + 85 * a / b, t("pageOf", { a, b })));
+        return { kind: "blob", name: base + ".pptx", data, mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation", origSize };
+      }
     }
     throw new Error("Unknown tool");
   }
@@ -559,6 +777,17 @@
           <button class="btn btn-primary" id="dlBtn">⬇ ${t("download")} — ${escapeHtml(result.name)}</button>
         </div>`;
       $("#dlBtn").addEventListener("click", () => Engine.download(result.data, result.name));
+    } else if (result.kind === "blob") {
+      const newSize = result.data.byteLength || result.data.length;
+      box.innerHTML = `
+        <div class="result-ico">✅</div>
+        <h3>${t("doneTitle")}</h3>
+        <p>${escapeHtml(result.name)} · ${Engine.fmtBytes(newSize)}</p>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="dlBlob">⬇ ${t("download")}</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--ink2);margin-top:10px">${t("officeExportNote")}</p>`;
+      $("#dlBlob").addEventListener("click", () => Engine.download(result.data, result.name, result.mime));
     } else if (result.kind === "multi") {
       const imgs = result.items.length && !!result.items[0].blob;
       box.innerHTML = `
@@ -1049,8 +1278,38 @@
       <div class="panel">
         <h3>${t("settingsAbout")}</h3>
         <p style="color:var(--ink2);font-size:14px;line-height:1.7">${t("aboutText")}</p>
+        <div class="dev-card">
+          <div class="dev-avatar">MK</div>
+          <div class="dc-meta">
+            <div class="dc-role">${t("devLabel")}</div>
+            <div class="dc-name">${DEV_NAME}</div>
+            <a class="dc-mail" href="mailto:${DEV_EMAIL}">${DEV_EMAIL}</a>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="contactDevBtn">✉ ${t("contactDev")}</button>
+        </div>
+        <div class="about-meta">
+          <span>${t("versionLabel")} v${APP_VERSION}</span>
+          <span>17 ${t("sectionTools")}</span>
+          <span>14 ${t("settingsLang")}</span>
+        </div>
+        <div class="about-links">
+          <button class="btn btn-primary btn-sm" id="aboutBugBtn">🐞 ${t("reportBug")}</button>
+          <button class="btn btn-ghost btn-sm" id="aboutShareBtn">🔗 ${t("shareApp")}</button>
+        </div>
       </div>`;
     $("#backBtn").addEventListener("click", () => go(""));
+    const cdb = $("#contactDevBtn");
+    if (cdb) cdb.addEventListener("click", () => { window.location.href = "mailto:${DEV_EMAIL}"; });
+    const abb = $("#aboutBugBtn");
+    if (abb) abb.addEventListener("click", openBugReport);
+    const asb = $("#aboutShareBtn");
+    if (asb) asb.addEventListener("click", async () => {
+      try {
+        if (navigator.share) { await navigator.share({ title: "PDF Studio", url: location.href }); return; }
+        await navigator.clipboard.writeText(location.href);
+        toast(t("linkCopied"));
+      } catch (_) {}
+    });
     $$(".lang-card", view).forEach(c => c.addEventListener("click", () => {
       setLang(c.dataset.lang);
       renderSettings();
@@ -1102,6 +1361,15 @@
       if (r.startsWith("tool:")) go("tool/" + r.slice(5));
       else go(r === "home" ? "" : r);
     }));
+    // bug report (sidebar button + keyboard shortcut)
+    const bugBtn = $("#bugBtn");
+    if (bugBtn) bugBtn.addEventListener("click", openBugReport);
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "B" || e.key === "b")) {
+        e.preventDefault(); openBugReport();
+      }
+    });
+
     const toggleSidebar = () => $("#sidebar").classList.toggle("open");
     $("#sidebarToggle").addEventListener("click", toggleSidebar);
     $("#mobileMenu").addEventListener("click", toggleSidebar);

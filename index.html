@@ -3,8 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="Manish Kumar Singh">
+<meta name="application-name" content="PDF Studio">
+<meta name="version" content="1.1.0">
 <title>PDF Studio — Edit, Sign, Convert, Protect PDFs</title>
-<meta name="description" content="Free online PDF Studio: merge, split, compress, sign, edit, convert, protect and unlock PDFs in 14 languages. 100% private — files never leave your device.">
+<meta name="description" content="PDF Studio — a private, offline-first PDF toolkit: merge, split, compress, edit, sign, watermark, OCR, protect and unlock. 17 tools, 14 languages, fully client-side. Built by Manish Kumar Singh.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23e11d48'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>PDF</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,14 +37,22 @@
       <button class="nav-item" data-route="tool:pages"><span class="nav-ico">📑</span><span data-i18n="tool_pages">Organize Pages</span></button>
       <button class="nav-item" data-route="tool:compress"><span class="nav-ico">🗜️</span><span data-i18n="tool_compress">Compress PDF</span></button>
       <button class="nav-item" data-route="tool:rotate"><span class="nav-ico">🔄</span><span data-i18n="tool_rotate">Rotate PDF</span></button>
+      <button class="nav-item" data-route="tool:deletepages"><span class="nav-ico">🗑️</span><span data-i18n="tool_deletepages">Delete Pages</span></button>
+      <button class="nav-item" data-route="tool:nup"><span class="nav-ico">🖨️</span><span data-i18n="tool_nup">N-up / Booklet</span></button>
+      <button class="nav-item" data-route="tool:grayscale"><span class="nav-ico">🌗</span><span data-i18n="tool_grayscale">Grayscale PDF</span></button>
       <div class="nav-group" data-i18n="navEdit">Edit &amp; Sign</div>
       <button class="nav-item" data-route="tool:edit"><span class="nav-ico">✏️</span><span data-i18n="tool_edit">Edit PDF</span></button>
       <button class="nav-item" data-route="tool:sign"><span class="nav-ico">✍️</span><span data-i18n="tool_sign">Sign PDF</span></button>
       <button class="nav-item" data-route="tool:watermark"><span class="nav-ico">💧</span><span data-i18n="tool_watermark">Watermark</span></button>
+      <button class="nav-item" data-route="tool:metadata"><span class="nav-ico">🏷️</span><span data-i18n="tool_metadata">Edit Metadata</span></button>
       <button class="nav-item" data-route="tool:pagenumbers"><span class="nav-ico">🔢</span><span data-i18n="tool_pagenumbers">Page Numbers</span></button>
       <div class="nav-group" data-i18n="navConvert">Convert</div>
       <button class="nav-item" data-route="tool:pdftojpg"><span class="nav-ico">🖼️</span><span data-i18n="tool_pdftojpg">PDF to JPG</span></button>
+      <button class="nav-item" data-route="tool:pdf2png"><span class="nav-ico">🖼️</span><span data-i18n="tool_pdf2png">PDF to PNG</span></button>
       <button class="nav-item" data-route="tool:pdftotext"><span class="nav-ico">📝</span><span data-i18n="tool_pdftotext">PDF to Text</span></button>
+      <button class="nav-item" data-route="tool:pdf2word"><span class="nav-ico">📘</span><span data-i18n="tool_pdf2word">PDF to Word</span></button>
+      <button class="nav-item" data-route="tool:pdf2excel"><span class="nav-ico">📗</span><span data-i18n="tool_pdf2excel">PDF to Excel</span></button>
+      <button class="nav-item" data-route="tool:pdf2ppt"><span class="nav-ico">📙</span><span data-i18n="tool_pdf2ppt">PDF to PowerPoint</span></button>
       <button class="nav-item" data-route="tool:jpg2pdf"><span class="nav-ico">🖼️</span><span data-i18n="tool_jpg2pdf">JPG to PDF</span></button>
       <button class="nav-item" data-route="tool:text2pdf"><span class="nav-ico">📄</span><span data-i18n="tool_text2pdf">Text to PDF</span></button>
       <button class="nav-item" data-route="tool:ocr"><span class="nav-ico">🔎</span><span data-i18n="tool_ocr">OCR — Scan to Text</span></button>
@@ -55,6 +66,15 @@
     </nav>
     <div class="sidebar-foot">
       <div class="privacy-badge">🔐 <span data-i18n="privacyNote">100% private — files stay on your device</span></div>
+      <button class="bug-btn" id="bugBtn">
+        <span class="bug-ico">🐞</span>
+        <span data-i18n="reportBug">Report a Bug</span>
+      </button>
+      <div class="dev-credit">
+        <span class="dev-label" data-i18n="builtBy">Built by</span>
+        <a class="dev-name" href="mailto:manishkumars264@gmail.com">Manish Kumar Singh</a>
+        <a class="dev-mail" href="mailto:manishkumars264@gmail.com">manishkumars264@gmail.com</a>
+      </div>
     </div>
   </aside>
 
